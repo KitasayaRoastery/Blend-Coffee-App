@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Blend Calc">
+<title>Blend Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0f0804;--surface:#1c1008;--card:#251508;--border:#3a2012;--accent:#c8873a;--accent2:#e8a855;--text:#f0e6d8;--text2:#a07850;--text3:#705030;--danger:#c85030;--green:#6aad70}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow:hidden}
+  #app{display:flex;flex-direction:column;height:100dvh;max-width:480px;margin:0 auto}
+
+  /* HEADER */
+  header{padding:18px 20px 0;flex-shrink:0}
+  .header-inner{display:flex;align-items:flex-end;justify-content:space-between}
+  .app-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:var(--accent2);line-height:1}
+  .app-sub{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);margin-top:3px}
+  .settings-icon{background:none;border:none;color:var(--text3);font-size:22px;cursor:pointer;padding:4px;line-height:1}
+
+  /* TAB NAV */
+  nav{flex-shrink:0;display:flex;gap:2px;padding:12px 16px 0}
+  .tab-btn{flex:1;padding:8px 4px;border:none;border-radius:10px 10px 0 0;background:var(--surface);color:var(--text3);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .tab-btn .ti{font-size:17px;line-height:1}
+  .tab-btn.active{background:var(--card);color:var(--accent2)}
+
+  /* CONTENT */
+  .content{flex:1;overflow-y:auto;background:var(--card);-webkit-overflow-scrolling:touch;padding:0 0 40px}
+  .panel{display:none;padding:18px 16px}
+  .panel.active{display:block}
+  .sec-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--accent2);letter-spacing:.04em;margin-bottom:3px}
+  .sec-hint{font-size:11px;color:var(--text3);margin-bottom:12px}
+
+  /* INPUT MODE SWITCHER */
+  .mode-switch{display:flex;background:var(--surface);border-radius:10px;padding:3px;gap:2px;margin-bottom:12px;border:1px solid var(--border)}
+  .ms-btn{flex:1;padding:7px 4px;border:none;border-radius:8px;background:transparent;color:var(--text3);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;letter-spacing:.04em}
+  .ms-btn.active{background:var(--accent);color:#fff}
+
+  /* TOGGLE ROW */
+  .toggle-row{display:flex;gap:8px;margin-bottom:12px}
+  .toggle-btn{flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text3);font-family:'DM Sans',sans-serif;font-size:11px;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;letter-spacing:.04em}
+  .toggle-btn.active{border-color:var(--accent);color:var(--accent2);background:var(--surface)}
+
+  /* BEAN ROW */
+  .beans-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+  .bean-row{background:var(--surface);border-radius:12px;padding:10px;border:1px solid var(--border);transition:border-color .2s}
+  .bean-row:has(input:focus){border-color:var(--accent)}
+  .bean-num{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:5px;display:flex;align-items:center;gap:6px}
+  .bdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .bean-inputs{display:grid;grid-template-columns:1fr 72px 26px 28px;gap:6px;align-items:center}
+  input[type=text],input[type=number]{background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:4px 2px;outline:none;width:100%;-webkit-appearance:none}
+  input[type=number]{text-align:right}
+  input::placeholder{color:var(--text3);font-size:13px}
+  input:focus{border-bottom-color:var(--accent)}
+  .inp-unit{font-size:11px;color:var(--text3);white-space:nowrap}
+  .rm-btn{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:0;line-height:1}
+  .rm-btn:active{color:var(--danger)}
+  .mini-bar{margin-top:6px;height:3px;background:var(--border);border-radius:99px;overflow:hidden}
+  .mini-bar-fill{height:100%;border-radius:99px;transition:width .3s}
+  .bean-pct{text-align:right;font-size:12px;font-weight:600;margin-top:3px}
+
+  /* PCT TOTAL INDICATOR */
+  .pct-total-row{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:12px}
+  .pct-total-row.ok{background:rgba(106,173,112,.15);border:1px solid rgba(106,173,112,.3);color:var(--green)}
+  .pct-total-row.over{background:rgba(200,80,48,.12);border:1px solid rgba(200,80,48,.3);color:var(--danger)}
+  .pct-total-row.under{background:rgba(58,32,18,.6);border:1px solid var(--border);color:var(--text3)}
+
+  /* PRICE ROW */
+  .price-row{display:flex;align-items:center;gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid var(--border)}
+  .price-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);flex:1}
+  .price-row input{width:80px;font-size:14px}
+  .price-unit{font-size:11px;color:var(--text3);white-space:nowrap}
+
+  /* TOTAL BLOCK */
+  .total-block{background:var(--surface);border-radius:14px;padding:14px 16px;border:1px solid var(--border);margin-bottom:10px}
+  .total-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .total-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3)}
+  .total-value{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:var(--accent2)}
+  .total-unit{font-size:13px;color:var(--text3)}
+  .pct-bars{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+  .pct-bar-row{display:flex;align-items:center;gap:8px}
+  .pct-bar-label{font-size:11px;color:var(--text2);width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+  .pct-bar-track{flex:1;height:5px;background:var(--border);border-radius:99px;overflow:hidden}
+  .pct-bar-fill{height:100%;border-radius:99px;transition:width .3s}
+  .pct-bar-val{font-size:11px;color:var(--text2);width:38px;text-align:right;flex-shrink:0}
+
+  /* COST RESULT */
+  .cost-block{background:linear-gradient(135deg,#1a1205,#0f0c02);border-radius:14px;padding:14px 16px;border:1px solid #3a2e08;margin-bottom:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cost-stat-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7a6020;margin-bottom:4px}
+  .cost-stat-val{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--accent2)}
+  .cost-stat-unit{font-size:11px;color:var(--text3);margin-left:2px}
+
+  /* REVERSE CALC */
+  .rev-block{background:var(--surface);border-radius:14px;border:1px solid var(--border);overflow:hidden;margin-bottom:10px}
+  .rev-header{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer}
+  .rev-header-label{font-size:12px;color:var(--text2);letter-spacing:.04em;flex:1}
+  .rev-arrow{font-size:12px;color:var(--text3);transition:transform .25s}
+  .rev-arrow.open{transform:rotate(180deg)}
+  .rev-body{padding:0 16px 14px;display:none}
+  .rev-body.open{display:block}
+  .rev-input-row{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .rev-input-row input{width:100px;font-size:18px;font-weight:600;color:var(--accent2)}
+  .rev-unit-btns{display:flex;gap:6px}
+  .rev-unit-btn{padding:5px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text3);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;transition:all .15s}
+  .rev-unit-btn.active{border-color:var(--accent);color:var(--accent2);background:var(--card)}
+  .rev-table{width:100%;border-collapse:collapse}
+  .rev-table td{padding:7px 6px;font-size:13px;border-bottom:1px solid var(--border)}
+  .rev-table tr:last-child td{border-bottom:none}
+  .rev-empty{color:var(--text3);font-size:12px;text-align:center;padding:10px 0}
+  .col-name{color:var(--text2);display:flex;align-items:center;gap:6px}
+  .col-pct{color:var(--text3);font-size:11px;text-align:right}
+  .col-g{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;color:var(--accent2);text-align:right}
+  .col-unit{font-size:11px;color:var(--text3);padding-left:2px}
+
+  /* CTRL */
+  .ctrl-block{background:var(--surface);border-radius:14px;padding:14px 16px;border:1px solid var(--border);margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  .ctrl-label{font-size:12px;color:var(--text2);flex:1;line-height:1.5}
+  .ctrl-disp{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--accent2);font-weight:700;min-width:48px;text-align:center}
+  .ctrl-btns{display:flex;gap:6px}
+  .ctrl-btn{width:34px;height:34px;border-radius:8px;background:var(--border);border:none;color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .ctrl-btn:active{background:var(--accent)}
+
+  /* WATER */
+  .water-block{background:linear-gradient(135deg,#1e3020,#0f1a10);border-radius:14px;padding:14px 16px;border:1px solid #2a4a2a;margin-bottom:10px}
+  .water-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+  .water-row:last-child{margin-bottom:0}
+  .water-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5a8a5a}
+  .water-value{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--green)}
+
+  /* ESPRESSO */
+  .yield-block{background:var(--surface);border-radius:14px;padding:14px 16px;border:1px solid var(--border);margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  .yield-label{font-size:12px;color:var(--text2);flex:1}
+  .yield-wrap{display:flex;align-items:center;gap:4px}
+  .yield-wrap input{width:64px;font-size:16px;text-align:right}
+  .yield-unit{font-size:12px;color:var(--text3)}
+  .esp-result{background:linear-gradient(135deg,#200e05,#100605);border-radius:14px;padding:14px 16px;border:1px solid #3a1808;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+  .esp-stat-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#704020;margin-bottom:4px;text-align:center}
+  .esp-stat-val{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--accent2);text-align:center}
+
+  /* ADD/RESET */
+  .add-btn{width:100%;padding:12px;background:none;border:1px dashed var(--border);border-radius:12px;color:var(--text3);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;letter-spacing:.06em;margin-bottom:0}
+  .add-btn:active{border-color:var(--accent);color:var(--accent)}
+  .reset-btn{width:100%;padding:10px;background:none;border:1px solid var(--border);border-radius:10px;color:var(--text3);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;letter-spacing:.06em;margin-top:8px}
+  .reset-btn:active{border-color:var(--danger);color:var(--danger)}
+  .divider{height:1px;background:var(--border);margin:14px 0}
+
+  /* SETTINGS */
+  #settings-drawer{position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);width:100%;max-width:480px;z-index:500;background:var(--surface);border-top:1px solid var(--border);border-radius:20px 20px 0 0;padding:20px 20px 48px;transition:transform .35s cubic-bezier(.32,.72,0,1)}
+  #settings-drawer.open{transform:translateX(-50%) translateY(0)}
+  .d-handle{width:36px;height:4px;background:var(--border);border-radius:99px;margin:0 auto 20px}
+  .d-title{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--accent2);font-weight:600;margin-bottom:20px}
+  .d-sec{margin-bottom:20px}
+  .d-label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+  .theme-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .theme-btn{border-radius:12px;border:2px solid transparent;padding:10px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;font-family:'DM Sans',sans-serif;font-size:10px;background:var(--bg);transition:all .15s}
+  .theme-btn.active{border-color:var(--accent2)}
+  .theme-preview{width:28px;height:28px;border-radius:50%}
+  .theme-name{color:var(--text3);font-size:10px}
+  .custom-row{display:flex;align-items:center;gap:12px}
+  .cswatch{width:40px;height:40px;border-radius:10px;border:1px solid var(--border);overflow:hidden;position:relative}
+  .cswatch input[type=color]{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);border:none;opacity:0;cursor:pointer}
+  .cswatch-prev{width:100%;height:100%}
+  .mode-row{display:flex;gap:8px}
+  .mode-btn{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text3);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;text-align:center}
+  .mode-btn.active{border-color:var(--accent);color:var(--accent2);background:var(--card)}
+  #ov{position:fixed;inset:0;z-index:499;background:rgba(0,0,0,0);pointer-events:none;transition:background .3s}
+  #ov.open{background:rgba(0,0,0,.5);pointer-events:all}
+  .content::-webkit-scrollbar{width:3px}
+  .content::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="app-title">Blend Calc</div>
+        <div class="app-sub">Specialty Coffee · Kitasaya Roastery</div>
+      </div>
+      <button class="settings-icon" onclick="openSettings()">⚙️</button>
+    </div>
+  </header>
+  <nav>
+    <button class="tab-btn active" onclick="switchTab('blend',this)"><span class="ti">☕</span>ブレンド</button>
+    <button class="tab-btn" onclick="switchTab('espresso',this)"><span class="ti">⚡</span>エスプレッソ</button>
+    <button class="tab-btn" onclick="switchTab('cupping',this)"><span class="ti">🫗</span>カッピング</button>
+  </nav>
+  <div class="content">
+
+    <!-- ── BLEND ── -->
+    <div id="panel-blend" class="panel active">
+      <div class="sec-title">ブレンド計算</div>
+      <div class="sec-hint">グラム or % を入力 → 割合・逆算を自動計算（最大8種）</div>
+      <div class="mode-switch">
+        <button class="ms-btn active" id="blend-ms-g"  onclick="setInputMode('blend','g')">g 入力</button>
+        <button class="ms-btn"        id="blend-ms-pct" onclick="setInputMode('blend','pct')">% 入力</button>
+      </div>
+      <div class="toggle-row">
+        <button class="toggle-btn" id="btn-cost-blend" onclick="toggleCost('blend')">💴 原価計算</button>
+        <button class="toggle-btn" id="btn-rev-blend"  onclick="toggleRev('blend')">⚖️ 重量逆算</button>
+      </div>
+      <div class="beans-list" id="blend-list"></div>
+      <button class="add-btn" id="blend-add-btn" onclick="addBean('blend')">＋ 豆を追加</button>
+      <div class="divider"></div>
+      <div id="blend-pct-total-row" style="display:none"></div>
+      <div class="total-block" id="blend-total-block">
+        <div class="total-row">
+          <div class="total-label" id="blend-total-label">合計</div>
+          <div><span class="total-value" id="blend-total">0</span><span class="total-unit" id="blend-total-unit"> g</span></div>
+        </div>
+        <div class="pct-bars" id="blend-bars"></div>
+      </div>
+      <div class="cost-block" id="blend-cost-block" style="display:none">
+        <div><div class="cost-stat-label">合計原価</div><div><span class="cost-stat-val" id="blend-cost-total">—</span><span class="cost-stat-unit">円</span></div></div>
+        <div><div class="cost-stat-label">100g単価</div><div><span class="cost-stat-val" id="blend-cost-100g">—</span><span class="cost-stat-unit">円</span></div></div>
+      </div>
+      <div class="rev-block" id="blend-rev-block" style="display:none">
+        <div class="rev-header" onclick="toggleRevBody('blend')">
+          <div class="rev-header-label">🎯 目標重量から各豆のグラムを逆算</div>
+          <div class="rev-arrow open" id="blend-rev-arrow">▼</div>
+        </div>
+        <div class="rev-body open" id="blend-rev-body">
+          <div class="rev-input-row">
+            <input type="number" id="blend-rev-input" min="0" step="0.1" placeholder="2000" oninput="updateRev('blend')">
+            <div class="rev-unit-btns">
+              <button class="rev-unit-btn active" id="blend-rev-g"  onclick="setRevUnit('blend','g')">g</button>
+              <button class="rev-unit-btn"        id="blend-rev-kg" onclick="setRevUnit('blend','kg')">kg</button>
+            </div>
+          </div>
+          <table class="rev-table" id="blend-rev-table"><tr><td class="rev-empty">豆データを入力してください</td></tr></table>
+        </div>
+      </div>
+      <button class="reset-btn" onclick="resetBeans('blend')">リセット</button>
+    </div>
+
+    <!-- ── ESPRESSO ── -->
+    <div id="panel-espresso" class="panel">
+      <div class="sec-title">エスプレッソ ブレンド</div>
+      <div class="sec-hint">ドーズ合計と抽出量からBrewRatioを計算</div>
+      <div class="mode-switch">
+        <button class="ms-btn active" id="espresso-ms-g"   onclick="setInputMode('espresso','g')">g 入力</button>
+        <button class="ms-btn"        id="espresso-ms-pct" onclick="setInputMode('espresso','pct')">% 入力</button>
+      </div>
+      <div class="toggle-row">
+        <button class="toggle-btn" id="btn-cost-espresso" onclick="toggleCost('espresso')">💴 原価計算</button>
+        <button class="toggle-btn" id="btn-rev-espresso"  onclick="toggleRev('espresso')">⚖️ 重量逆算</button>
+      </div>
+      <div class="beans-list" id="espresso-list"></div>
+      <button class="add-btn" id="espresso-add-btn" onclick="addBean('espresso')">＋ 豆を追加</button>
+      <div class="divider"></div>
+      <div id="espresso-pct-total-row" style="display:none"></div>
+      <div class="total-block">
+        <div class="total-row">
+          <div class="total-label" id="espresso-total-label">ドーズ合計</div>
+          <div><span class="total-value" id="espresso-total">0</span><span class="total-unit" id="espresso-total-unit"> g</span></div>
+        </div>
+        <div class="pct-bars" id="espresso-bars"></div>
+      </div>
+      <div class="cost-block" id="espresso-cost-block" style="display:none">
+        <div><div class="cost-stat-label">合計原価</div><div><span class="cost-stat-val" id="espresso-cost-total">—</span><span class="cost-stat-unit">円</span></div></div>
+        <div><div class="cost-stat-label">100g単価</div><div><span class="cost-stat-val" id="espresso-cost-100g">—</span><span class="cost-stat-unit">円</span></div></div>
+      </div>
+      <div class="rev-block" id="espresso-rev-block" style="display:none">
+        <div class="rev-header" onclick="toggleRevBody('espresso')">
+          <div class="rev-header-label">🎯 目標重量から各豆のグラムを逆算</div>
+          <div class="rev-arrow open" id="espresso-rev-arrow">▼</div>
+        </div>
+        <div class="rev-body open" id="espresso-rev-body">
+          <div class="rev-input-row">
+            <input type="number" id="espresso-rev-input" min="0" step="0.1" placeholder="2000" oninput="updateRev('espresso')">
+            <div class="rev-unit-btns">
+              <button class="rev-unit-btn active" id="espresso-rev-g"  onclick="setRevUnit('espresso','g')">g</button>
+              <button class="rev-unit-btn"        id="espresso-rev-kg" onclick="setRevUnit('espresso','kg')">kg</button>
+            </div>
+          </div>
+          <table class="rev-table" id="espresso-rev-table"><tr><td class="rev-empty">豆データを入力してください</td></tr></table>
+        </div>
+      </div>
+      <div class="yield-block">
+        <div class="yield-label">抽出量（Yield）</div>
+        <div class="yield-wrap">
+          <input type="number" id="esp-yield" min="0" step="0.1" placeholder="36" oninput="updateEspresso()">
+          <span class="yield-unit">g</span>
+        </div>
+      </div>
+      <div class="esp-result">
+        <div><div class="esp-stat-label">Brew Ratio</div><div class="esp-stat-val" id="esp-ratio-val">—</div></div>
+        <div><div class="esp-stat-label">1 : X</div><div class="esp-stat-val" id="esp-ratio-x">—</div></div>
+      </div>
+      <button class="reset-btn" onclick="resetBeans('espresso')">リセット</button>
+    </div>
+
+    <!-- ── CUPPING ── -->
+    <div id="panel-cupping" class="panel">
+      <div class="sec-title">カッピング計算</div>
+      <div class="sec-hint">ブレンド比率・レシオからお湯量を算出</div>
+      <div class="mode-switch">
+        <button class="ms-btn active" id="cupping-ms-g"   onclick="setInputMode('cupping','g')">g 入力</button>
+        <button class="ms-btn"        id="cupping-ms-pct" onclick="setInputMode('cupping','pct')">% 入力</button>
+      </div>
+      <div class="toggle-row">
+        <button class="toggle-btn" id="btn-cost-cupping" onclick="toggleCost('cupping')">💴 原価計算</button>
+        <button class="toggle-btn" id="btn-rev-cupping"  onclick="toggleRev('cupping')">⚖️ 重量逆算</button>
+      </div>
+      <div class="beans-list" id="cupping-list"></div>
+      <button class="add-btn" id="cupping-add-btn" onclick="addBean('cupping')">＋ 豆を追加</button>
+      <div class="divider"></div>
+      <div id="cupping-pct-total-row" style="display:none"></div>
+      <div class="total-block">
+        <div class="total-row">
+          <div class="total-label" id="cupping-total-label">粉量合計</div>
+          <div><span class="total-value" id="cupping-total">0</span><span class="total-unit" id="cupping-total-unit"> g</span></div>
+        </div>
+        <div class="pct-bars" id="cupping-bars"></div>
+      </div>
+      <div class="cost-block" id="cupping-cost-block" style="display:none">
+        <div><div class="cost-stat-label">合計原価</div><div><span class="cost-stat-val" id="cupping-cost-total">—</span><span class="cost-stat-unit">円</span></div></div>
+        <div><div class="cost-stat-label">100g単価</div><div><span class="cost-stat-val" id="cupping-cost-100g">—</span><span class="cost-stat-unit">円</span></div></div>
+      </div>
+      <div class="rev-block" id="cupping-rev-block" style="display:none">
+        <div class="rev-header" onclick="toggleRevBody('cupping')">
+          <div class="rev-header-label">🎯 目標重量から各豆のグラムを逆算</div>
+          <div class="rev-arrow open" id="cupping-rev-arrow">▼</div>
+        </div>
+        <div class="rev-body open" id="cupping-rev-body">
+          <div class="rev-input-row">
+            <input type="number" id="cupping-rev-input" min="0" step="0.1" placeholder="2000" oninput="updateRev('cupping')">
+            <div class="rev-unit-btns">
+              <button class="rev-unit-btn active" id="cupping-rev-g"  onclick="setRevUnit('cupping','g')">g</button>
+              <button class="rev-unit-btn"        id="cupping-rev-kg" onclick="setRevUnit('cupping','kg')">kg</button>
+            </div>
+          </div>
+          <table class="rev-table" id="cupping-rev-table"><tr><td class="rev-empty">豆データを入力してください</td></tr></table>
+        </div>
+      </div>
+      <div class="ctrl-block">
+        <div class="ctrl-label">粉 : お湯 レシオ<br><span style="font-size:10px;color:var(--text3)">1 : X</span></div>
+        <div class="ctrl-disp" id="cup-ratio-disp">18</div>
+        <div class="ctrl-btns">
+          <button class="ctrl-btn" onclick="changeRatio(-1)">−</button>
+          <button class="ctrl-btn" onclick="changeRatio(1)">＋</button>
+        </div>
+      </div>
+      <div class="ctrl-block">
+        <div class="ctrl-label">カップ数</div>
+        <div class="ctrl-disp" id="cup-count-disp">1</div>
+        <div class="ctrl-btns">
+          <button class="ctrl-btn" onclick="changeCups(-1)">−</button>
+          <button class="ctrl-btn" onclick="changeCups(1)">＋</button>
+        </div>
+      </div>
+      <div class="water-block">
+        <div class="water-row">
+          <div class="water-label">お湯量（1カップ）</div>
+          <div><span class="water-value" id="cup-water-1">—</span><span style="font-size:12px;color:#5a8a5a;margin-left:4px">ml</span></div>
+        </div>
+        <div class="water-row">
+          <div class="water-label">合計お湯量</div>
+          <div><span class="water-value" id="cup-water-total">—</span><span style="font-size:12px;color:#5a8a5a;margin-left:4px">ml</span></div>
+        </div>
+      </div>
+      <button class="reset-btn" onclick="resetBeans('cupping')">リセット</button>
+    </div>
+
+  </div>
+</div>
+
+<div id="ov" onclick="closeSettings()"></div>
+<div id="settings-drawer">
+  <div class="d-handle"></div>
+  <div class="d-title">カラー設定</div>
+  <div class="d-sec">
+    <div class="d-label">テーマカラー</div>
+    <div class="theme-grid" id="theme-grid"></div>
+  </div>
+  <div class="d-sec">
+    <div class="d-label">カスタムカラー</div>
+    <div class="custom-row">
+      <div class="cswatch">
+        <div class="cswatch-prev" id="cswatch-prev" style="background:#c8873a"></div>
+        <input type="color" id="custom-color" value="#c8873a" oninput="applyCustom(this.value)">
+      </div>
+      <div style="font-size:12px;color:var(--text2)">スウォッチをタップして<br>自由に色を選べます</div>
+    </div>
+  </div>
+  <div class="d-sec">
+    <div class="d-label">背景モード</div>
+    <div class="mode-row">
+      <button class="mode-btn active" id="mode-dark"  onclick="setMode('dark')">🌙 ダーク</button>
+      <button class="mode-btn"        id="mode-light" onclick="setMode('light')">☀️ ライト</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── THEMES ──────────────────────────────────────────
+const THEMES=[
+  {name:'Espresso',a:'#c8873a',a2:'#e8a855'},{name:'Ocean',a:'#3a8ac8',a2:'#55b8e8'},
+  {name:'Matcha',a:'#5a9a50',a2:'#7abf70'},{name:'Berry',a:'#9a50a0',a2:'#c078cc'},
+  {name:'Rose',a:'#c85070',a2:'#e87090'},{name:'Slate',a:'#607090',a2:'#8090b8'},
+  {name:'Amber',a:'#b8980a',a2:'#e0c030'},{name:'Coral',a:'#c86040',a2:'#e88060'},
+];
+const DARK={bg:'#0f0804',surface:'#1c1008',card:'#251508',border:'#3a2012',text:'#f0e6d8',text2:'#a07850',text3:'#705030'};
+const LIGHT={bg:'#f5ede0',surface:'#ede0cc',card:'#e5d4bc',border:'#c8a878',text:'#2a1808',text2:'#705030',text3:'#a07050'};
+let cMode='dark',cAccent='#c8873a',cAccent2='#e8a855',cTi=0;
+function buildThemeGrid(){const g=document.getElementById('theme-grid');g.innerHTML='';THEMES.forEach((t,i)=>{const b=document.createElement('button');b.className='theme-btn'+(i===cTi?' active':'');b.innerHTML=`<div class="theme-preview" style="background:${t.a}"></div><span class="theme-name">${t.name}</span>`;b.onclick=()=>applyTheme(i);g.appendChild(b);});}
+function applyTheme(i){cTi=i;cAccent=THEMES[i].a;cAccent2=THEMES[i].a2;document.getElementById('custom-color').value=cAccent;document.getElementById('cswatch-prev').style.background=cAccent;applyColors();buildThemeGrid();}
+function applyCustom(h){cAccent=h;cAccent2=lighten(h,30);cTi=-1;document.getElementById('cswatch-prev').style.background=h;applyColors();buildThemeGrid();}
+function lighten(h,a){let r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return '#'+[Math.min(255,r+a),Math.min(255,g+a),Math.min(255,b+a)].map(v=>v.toString(16).padStart(2,'0')).join('');}
+function setMode(m){cMode=m;document.getElementById('mode-dark').classList.toggle('active',m==='dark');document.getElementById('mode-light').classList.toggle('active',m==='light');applyColors();}
+function applyColors(){const v=cMode==='dark'?DARK:LIGHT,r=document.documentElement;Object.entries(v).forEach(([k,val])=>r.style.setProperty('--'+k,val));r.style.setProperty('--accent',cAccent);r.style.setProperty('--accent2',cAccent2);localStorage.setItem('bc_mode',cMode);localStorage.setItem('bc_accent',cAccent);localStorage.setItem('bc_accent2',cAccent2);localStorage.setItem('bc_ti',cTi);}
+function loadColors(){const m=localStorage.getItem('bc_mode'),a=localStorage.getItem('bc_accent'),a2=localStorage.getItem('bc_accent2'),ti=localStorage.getItem('bc_ti');if(m)cMode=m;if(a){cAccent=a;cAccent2=a2||a;}if(ti!==null)cTi=parseInt(ti);document.getElementById('mode-dark').classList.toggle('active',cMode==='dark');document.getElementById('mode-light').classList.toggle('active',cMode==='light');document.getElementById('custom-color').value=cAccent;document.getElementById('cswatch-prev').style.background=cAccent;applyColors();}
+function openSettings(){document.getElementById('settings-drawer').classList.add('open');document.getElementById('ov').classList.add('open');}
+function closeSettings(){document.getElementById('settings-drawer').classList.remove('open');document.getElementById('ov').classList.remove('open');}
+
+// ── STATE ────────────────────────────────────────────
+const COLORS=['#c8873a','#5a9ea0','#9a7ac8','#c87a5a','#7ac878','#c8b840','#e07890','#60a8d0'];
+const MAX=8;
+const state={
+  blend:   {beans:[nb()],inputMode:'g',costOn:false,revOn:false,revUnit:'g'},
+  espresso:{beans:[nb()],inputMode:'g',costOn:false,revOn:false,revUnit:'g'},
+  cupping: {beans:[nb()],inputMode:'g',costOn:false,revOn:false,revUnit:'g',ratio:18,cups:1},
+};
+function nb(){return{id:Date.now()+Math.random(),name:'',val:'',price:''};}
+
+// ── TABS ────────────────────────────────────────────
+function switchTab(t,btn){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById('panel-'+t).classList.add('active');btn.classList.add('active');}
+
+// ── INPUT MODE ──────────────────────────────────────
+function setInputMode(mode,im){
+  state[mode].inputMode=im;
+  document.getElementById(mode+'-ms-g').classList.toggle('active',im==='g');
+  document.getElementById(mode+'-ms-pct').classList.toggle('active',im==='pct');
+  // update labels
+  const isPct=im==='pct';
+  document.getElementById(mode+'-pct-total-row').style.display=isPct?'block':'none';
+  if(mode==='espresso'){
+    document.getElementById('espresso-total-label').textContent=isPct?'比率合計':'ドーズ合計';
+    document.getElementById('espresso-total-unit').textContent=isPct?' %':' g';
+  } else if(mode==='blend'){
+    document.getElementById('blend-total-label').textContent=isPct?'比率合計':'合計';
+    document.getElementById('blend-total-unit').textContent=isPct?' %':' g';
+  } else {
+    document.getElementById('cupping-total-label').textContent=isPct?'比率合計':'粉量合計';
+    document.getElementById('cupping-total-unit').textContent=isPct?' %':' g';
+  }
+  render(mode);
+}
+
+// ── TOGGLES ─────────────────────────────────────────
+function toggleCost(mode){const s=state[mode];s.costOn=!s.costOn;document.getElementById('btn-cost-'+mode).classList.toggle('active',s.costOn);document.getElementById(mode+'-cost-block').style.display=s.costOn?'grid':'none';render(mode);}
+function toggleRev(mode){const s=state[mode];s.revOn=!s.revOn;document.getElementById('btn-rev-'+mode).classList.toggle('active',s.revOn);document.getElementById(mode+'-rev-block').style.display=s.revOn?'block':'none';}
+function toggleRevBody(mode){const body=document.getElementById(mode+'-rev-body'),arrow=document.getElementById(mode+'-rev-arrow'),open=body.classList.toggle('open');arrow.classList.toggle('open',open);}
+function setRevUnit(mode,unit){state[mode].revUnit=unit;document.getElementById(mode+'-rev-g').classList.toggle('active',unit==='g');document.getElementById(mode+'-rev-kg').classList.toggle('active',unit==='kg');updateRev(mode);}
+
+// ── BEAN MANAGEMENT ─────────────────────────────────
+function addBean(mode){if(state[mode].beans.length>=MAX)return;state[mode].beans.push(nb());render(mode);}
+function removeBean(mode,id){if(state[mode].beans.length<=1)return;state[mode].beans=state[mode].beans.filter(b=>b.id!==id);render(mode);}
+function updateName(mode,id,v){const b=state[mode].beans.find(b=>b.id===id);if(b){b.name=v;updateTotals(mode);}}
+function updateVal(mode,id,v){const b=state[mode].beans.find(b=>b.id===id);if(b){b.val=v;updateTotals(mode);if(mode==='espresso')updateEspresso();}}
+function updatePrice(mode,id,v){const b=state[mode].beans.find(b=>b.id===id);if(b){b.price=v;updateTotals(mode);}}
+function resetBeans(mode){state[mode].beans=[nb()];if(mode==='espresso'){document.getElementById('esp-yield').value='';document.getElementById('esp-ratio-val').textContent='—';document.getElementById('esp-ratio-x').textContent='—';}render(mode);}
+
+// ── RENDER ───────────────────────────────────────────
+function render(mode){
+  const s=state[mode],isPct=s.inputMode==='pct';
+  const list=document.getElementById(mode+'-list');
+  list.innerHTML='';
+  const total=s.beans.reduce((sum,b)=>sum+(parseFloat(b.val)||0),0);
+  s.beans.forEach((bean,i)=>{
+    const raw=parseFloat(bean.val)||0;
+    // display pct on bar
+    let barPct=0;
+    if(isPct){barPct=total>0?raw/total*100:0;}
+    else{barPct=total>0?raw/total*100:0;}
+    const color=COLORS[i%COLORS.length];
+    const unit=isPct?'%':'g';
+    const ph=isPct?'0':'0.0';
+    const row=document.createElement('div');row.className='bean-row';
+    row.innerHTML=`
+      <div class="bean-num"><span class="bdot" style="background:${color}"></span>豆 ${i+1}</div>
+      <div class="bean-inputs">
+        <input type="text" placeholder="豆の名前" value="${esc(bean.name)}" oninput="updateName('${mode}',${bean.id},this.value)">
+        <input type="number" min="0" step="${isPct?'0.1':'0.1'}" max="${isPct?'100':''}" placeholder="${ph}" value="${bean.val}" oninput="updateVal('${mode}',${bean.id},this.value)">
+        <span class="inp-unit">${unit}</span>
+        <button class="rm-btn" onclick="removeBean('${mode}',${bean.id})">×</button>
+      </div>
+      <div class="mini-bar"><div class="mini-bar-fill" style="width:${barPct.toFixed(1)}%;background:${color}"></div></div>
+      <div class="bean-pct" style="color:${raw>0?'var(--accent2)':'var(--text3)'}">
+        ${isPct?(raw>0?raw.toFixed(1)+'%':'—'):(total>0&&raw>0?(raw/total*100).toFixed(1)+'%':'—')}
+      </div>
+      ${s.costOn?`<div class="price-row"><div class="price-label">単価</div><input type="number" min="0" step="1" placeholder="0" value="${bean.price}" oninput="updatePrice('${mode}',${bean.id},this.value)"><span class="price-unit">円 / 100g</span></div>`:''}`;
+    list.appendChild(row);
+  });
+  document.getElementById(mode+'-add-btn').style.display=s.beans.length>=MAX?'none':'block';
+  updateTotals(mode);
+}
+
+// ── TOTALS ───────────────────────────────────────────
+function updateTotals(mode){
+  const s=state[mode],isPct=s.inputMode==='pct';
+  const total=s.beans.reduce((sum,b)=>sum+(parseFloat(b.val)||0),0);
+  document.getElementById(mode+'-total').textContent=fmt(total);
+
+  // % mode: show total% indicator
+  if(isPct){
+    const rowEl=document.getElementById(mode+'-pct-total-row');
+    rowEl.style.display='block';
+    const diff=total-100;
+    if(Math.abs(diff)<0.05){rowEl.className='pct-total-row ok';rowEl.innerHTML='✓ 合計 100% — 完璧です';}
+    else if(diff>0){rowEl.className='pct-total-row over';rowEl.innerHTML=`▲ 合計 ${fmt(total)}% — あと ${fmt(-diff)}% 減らしてください`;}
+    else{rowEl.className='pct-total-row under';rowEl.innerHTML=`合計 ${fmt(total)}% — あと ${fmt(-diff)}% 追加してください`;}
+  } else {
+    document.getElementById(mode+'-pct-total-row').style.display='none';
+  }
+
+  // bars
+  const barsEl=document.getElementById(mode+'-bars');barsEl.innerHTML='';
+  s.beans.forEach((b,i)=>{
+    const v=parseFloat(b.val)||0;if(!v)return;
+    const pct=isPct?(total>0?v/total*100:0):(total>0?v/total*100:0);
+    const color=COLORS[i%COLORS.length];
+    const label=b.name||`豆 ${i+1}`;
+    barsEl.innerHTML+=`<div class="pct-bar-row">
+      <div class="pct-bar-label" title="${esc(label)}">${esc(label)}</div>
+      <div class="pct-bar-track"><div class="pct-bar-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div>
+      <div class="pct-bar-val">${isPct?fmt(v)+'%':pct.toFixed(1)+'%'}</div>
+    </div>`;
+  });
+
+  // cost
+  if(s.costOn){
+    // for pct mode: cost per 100g weighted average only; need target weight for total
+    let costPer100g=0,allPriced=true,sumPct=0;
+    if(isPct){
+      s.beans.forEach(b=>{const v=parseFloat(b.val)||0,p=parseFloat(b.price);if(!isNaN(p)&&v>0){costPer100g+=v/100*p;sumPct+=v;}else if(v>0)allPriced=false;});
+      if(!allPriced||sumPct===0){document.getElementById(mode+'-cost-total').textContent='—';document.getElementById(mode+'-cost-100g').textContent='—';}
+      else{document.getElementById(mode+'-cost-total').textContent='目標重量設定で計算';document.getElementById(mode+'-cost-100g').textContent=Math.round(costPer100g).toLocaleString();}
+    } else {
+      let costTotal=0;allPriced=true;
+      s.beans.forEach(b=>{const g=parseFloat(b.val)||0,p=parseFloat(b.price);if(!isNaN(p)&&g>0)costTotal+=g*(p/100);else if(g>0)allPriced=false;});
+      if(!allPriced||total===0){document.getElementById(mode+'-cost-total').textContent='—';document.getElementById(mode+'-cost-100g').textContent='—';}
+      else{document.getElementById(mode+'-cost-total').textContent=Math.round(costTotal).toLocaleString();document.getElementById(mode+'-cost-100g').textContent=Math.round(costTotal/total*100).toLocaleString();}
+    }
+  }
+
+  if(s.revOn)updateRev(mode);
+  if(mode==='cupping')updateCuppingWater();
+}
+
+// ── REVERSE CALC ─────────────────────────────────────
+function updateRev(mode){
+  const s=state[mode],isPct=s.inputMode==='pct';
+  const rawInput=parseFloat(document.getElementById(mode+'-rev-input').value)||0;
+  const targetG=s.revUnit==='kg'?rawInput*1000:rawInput;
+  const total=s.beans.reduce((sum,b)=>sum+(parseFloat(b.val)||0),0);
+  const tableEl=document.getElementById(mode+'-rev-table');
+
+  if(total===0){tableEl.innerHTML=`<tr><td class="rev-empty">豆データを入力してください</td></tr>`;return;}
+  if(targetG===0){tableEl.innerHTML=`<tr><td class="rev-empty">目標重量を入力してください</td></tr>`;return;}
+
+  // in pct mode: each bean ratio = val/100 (use actual pct); in g mode: val/total
+  let rows=`<tr style="opacity:.5"><td colspan="2" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:4px 6px 8px">豆</td><td style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:4px 6px 8px;text-align:right">必要量</td><td></td></tr>`;
+  let grandTotal=0;
+  s.beans.forEach((b,i)=>{
+    const v=parseFloat(b.val)||0;if(!v)return;
+    const ratio=isPct?v/100:v/total;
+    const need=targetG*ratio;
+    grandTotal+=need;
+    const color=COLORS[i%COLORS.length];
+    const label=b.name||`豆 ${i+1}`;
+    const pctDisp=isPct?fmt(v):(v/total*100).toFixed(1);
+    const needDisp=need>=1000?fmt(need/1000):fmt(need);
+    const needUnit=need>=1000?'kg':'g';
+    rows+=`<tr><td class="col-name"><span class="bdot" style="background:${color};display:inline-block"></span>${esc(label)}</td><td class="col-pct">${pctDisp}%</td><td class="col-g">${needDisp}</td><td class="col-unit">${needUnit}</td></tr>`;
+  });
+  // grand total row
+  const gtDisp=grandTotal>=1000?fmt(grandTotal/1000):fmt(grandTotal);
+  const gtUnit=grandTotal>=1000?'kg':'g';
+  rows+=`<tr style="border-top:1px solid var(--border)"><td colspan="2" style="font-size:11px;color:var(--text3);padding:8px 6px 4px">合計</td><td style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;color:var(--accent2);text-align:right;padding:8px 6px 4px">${gtDisp}</td><td style="font-size:11px;color:var(--text3);padding:8px 2px 4px">${gtUnit}</td></tr>`;
+
+  // cost in pct mode + rev
+  if(s.costOn&&isPct){
+    let costTotal=0,allPriced=true;
+    s.beans.forEach(b=>{const v=parseFloat(b.val)||0,p=parseFloat(b.price);if(!isNaN(p)&&v>0){const ratio=v/100,need=targetG*ratio;costTotal+=need*(p/100);}else if(v>0)allPriced=false;});
+    if(allPriced&&grandTotal>0){
+      rows+=`<tr><td colspan="2" style="font-size:11px;color:#7a6020;padding:5px 6px">合計原価</td><td style="font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:700;color:var(--accent2);text-align:right;padding:5px 6px">${Math.round(costTotal).toLocaleString()}</td><td style="font-size:11px;color:var(--text3);padding:5px 2px">円</td></tr>`;
+    }
+  }
+  tableEl.innerHTML=rows;
+}
+
+// ── CUPPING WATER ────────────────────────────────────
+function changeRatio(d){state.cupping.ratio=Math.max(1,Math.min(30,state.cupping.ratio+d));document.getElementById('cup-ratio-disp').textContent=state.cupping.ratio;updateCuppingWater();}
+function changeCups(d){state.cupping.cups=Math.max(1,Math.min(20,state.cupping.cups+d));document.getElementById('cup-count-disp').textContent=state.cupping.cups;updateCuppingWater();}
+function updateCuppingWater(){
+  const s=state.cupping,isPct=s.inputMode==='pct';
+  // for cupping water we need actual grams — in pct mode, only meaningful with rev target
+  if(isPct){
+    const revInput=parseFloat(document.getElementById('cupping-rev-input').value)||0;
+    const targetG=s.revUnit==='kg'?revInput*1000:revInput;
+    if(!targetG){document.getElementById('cup-water-1').textContent='—';document.getElementById('cup-water-total').textContent='—';return;}
+    const total=s.beans.reduce((sum,b)=>sum+(parseFloat(b.val)||0),0);
+    if(!total)return;
+    // total pct should ~100; use targetG as total grams per cup
+    const w1=targetG*s.ratio;
+    document.getElementById('cup-water-1').textContent=fmt(w1);
+    document.getElementById('cup-water-total').textContent=fmt(w1*s.cups);
+    return;
+  }
+  const total=s.beans.reduce((sum,b)=>sum+(parseFloat(b.val)||0),0);
+  if(!total){document.getElementById('cup-water-1').textContent='—';document.getElementById('cup-water-total').textContent='—';return;}
+  const w1=total*s.ratio;
+  document.getElementById('cup-water-1').textContent=fmt(w1);
+  document.getElementById('cup-water-total').textContent=fmt(w1*s.cups);
+}
+
+// ── ESPRESSO ─────────────────────────────────────────
+function updateEspresso(){
+  const dose=state.espresso.beans.reduce((sum,b)=>sum+(parseFloat(b.val)||0),0);
+  const y=parseFloat(document.getElementById('esp-yield').value)||0;
+  if(dose>0&&y>0){const r=y/dose;document.getElementById('esp-ratio-val').textContent=r.toFixed(2);document.getElementById('esp-ratio-x').textContent='1:'+r.toFixed(2);}
+  else{document.getElementById('esp-ratio-val').textContent='—';document.getElementById('esp-ratio-x').textContent='—';}
+}
+
+// ── UTILS ────────────────────────────────────────────
+function fmt(n){return n%1===0?n:parseFloat(n.toFixed(1));}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ── INIT ─────────────────────────────────────────────
+buildThemeGrid();loadColors();
+render('blend');render('espresso');render('cupping');
+</script>
+</body>
+</html>
