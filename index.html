@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Blend Calc">
-<title>Blend Calculator</title>
+<meta name="apple-mobile-web-app-title" content="Blend Coffee">
+<title>Blend Coffee</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#0f0804;--surface:#1c1008;--card:#251508;--border:#3a2012;--accent:#c8873a;--accent2:#e8a855;--text:#f0e6d8;--text2:#a07850;--text3:#705030;--danger:#c85030;--green:#6aad70}
@@ -201,7 +201,7 @@
   <header>
     <div class="header-inner">
       <div>
-        <div class="app-title">Blend Calc</div>
+        <div class="app-title">Blend Coffee</div>
         <div class="app-sub">Specialty Coffee · Kitasaya Roastery</div>
       </div>
       <button class="settings-icon" onclick="openSettings()">⚙️</button>
@@ -209,8 +209,6 @@
   </header>
   <nav>
     <button class="tab-btn active" onclick="switchTab('blend',this)"><span class="ti">☕</span>ブレンド</button>
-    <button class="tab-btn" onclick="switchTab('espresso',this)"><span class="ti">⚡</span>エスプレッソ</button>
-    <button class="tab-btn" onclick="switchTab('cupping',this)"><span class="ti">🫗</span>カッピング</button>
     <button class="tab-btn" onclick="switchTab('recipes',this)"><span class="ti">📁</span>レシピ帳</button>
   </nav>
   <div class="content">
@@ -265,138 +263,15 @@
       </div>
       <button class="reset-btn" onclick="resetBeans('blend')">リセット</button>
     </div>
-
-    <!-- ESPRESSO -->
-    <div id="panel-espresso" class="panel">
-      <div class="sec-title">エスプレッソ ブレンド</div>
-      <div class="sec-hint">ドーズ合計と抽出量からBrewRatioを計算</div>
-      <div class="mode-switch">
-        <button class="ms-btn active" id="espresso-ms-g"   onclick="setInputMode('espresso','g')">g 入力</button>
-        <button class="ms-btn"        id="espresso-ms-pct" onclick="setInputMode('espresso','pct')">% 入力</button>
-      </div>
-      <div class="toggle-row">
-        <button class="toggle-btn" id="btn-cost-espresso" onclick="toggleCost('espresso')">💴 原価計算</button>
-        <button class="toggle-btn" id="btn-rev-espresso"  onclick="toggleRev('espresso')">⚖️ 重量逆算</button>
-      </div>
-      <div class="beans-list" id="espresso-list"></div>
-      <button class="add-btn" id="espresso-add-btn" onclick="addBean('espresso')">＋ 豆を追加</button>
-      <div class="divider"></div>
-      <div id="espresso-pct-total-row" style="display:none"></div>
-      <div class="total-block">
-        <div class="total-row">
-          <div class="total-label" id="espresso-total-label">ドーズ合計</div>
-          <div><span class="total-value" id="espresso-total">0</span><span class="total-unit" id="espresso-total-unit"> g</span></div>
-        </div>
-        <div class="pct-bars" id="espresso-bars"></div>
-      </div>
-      <div class="cost-block" id="espresso-cost-block" style="display:none">
-        <div><div class="cost-stat-label">合計原価</div><div><span class="cost-stat-val" id="espresso-cost-total">—</span><span class="cost-stat-unit">円</span></div></div>
-        <div><div class="cost-stat-label">100g単価</div><div><span class="cost-stat-val" id="espresso-cost-100g">—</span><span class="cost-stat-unit">円</span></div></div>
-      </div>
-      <div class="rev-block" id="espresso-rev-block" style="display:none">
-        <div class="rev-header" onclick="toggleRevBody('espresso')">
-          <div class="rev-header-label">🎯 目標重量から各豆を逆算</div>
-          <div class="rev-arrow open" id="espresso-rev-arrow">▼</div>
-        </div>
-        <div class="rev-body open" id="espresso-rev-body">
-          <div class="rev-input-row">
-            <input type="number" id="espresso-rev-input" min="0" step="0.1" placeholder="2000" oninput="updateRev('espresso')">
-            <div class="rev-unit-btns">
-              <button class="rev-unit-btn active" id="espresso-rev-g"  onclick="setRevUnit('espresso','g')">g</button>
-              <button class="rev-unit-btn"        id="espresso-rev-kg" onclick="setRevUnit('espresso','kg')">kg</button>
-            </div>
-          </div>
-          <table class="rev-table" id="espresso-rev-table"><tr><td class="rev-empty">豆データを入力してください</td></tr></table>
-        </div>
-      </div>
-      <div class="yield-block">
-        <div class="yield-label">抽出量（Yield）</div>
-        <div class="yield-wrap">
-          <input type="number" id="esp-yield" min="0" step="0.1" placeholder="36" oninput="updateEspresso()">
-          <span class="yield-unit">g</span>
-        </div>
-      </div>
-      <div class="esp-result">
-        <div><div class="esp-stat-label">Brew Ratio</div><div class="esp-stat-val" id="esp-ratio-val">—</div></div>
-        <div><div class="esp-stat-label">1 : X</div><div class="esp-stat-val" id="esp-ratio-x">—</div></div>
-      </div>
-      <div class="action-row">
-        <button class="act-btn" onclick="openSaveModal('espresso')"><span class="act-icon">💾</span>保存</button>
-        <button class="act-btn" onclick="exportPDF('espresso')"><span class="act-icon">🖨</span>PDF出力</button>
-        <button class="act-btn" onclick="shareData('espresso')"><span class="act-icon">📤</span>共有</button>
-      </div>
-      <button class="reset-btn" onclick="resetBeans('espresso')">リセット</button>
-    </div>
-
-    <!-- CUPPING -->
-    <div id="panel-cupping" class="panel">
-      <div class="sec-title">カッピング計算</div>
-      <div class="sec-hint">ブレンド比率・レシオからお湯量を算出</div>
-      <div class="mode-switch">
-        <button class="ms-btn active" id="cupping-ms-g"   onclick="setInputMode('cupping','g')">g 入力</button>
-        <button class="ms-btn"        id="cupping-ms-pct" onclick="setInputMode('cupping','pct')">% 入力</button>
-      </div>
-      <div class="toggle-row">
-        <button class="toggle-btn" id="btn-cost-cupping" onclick="toggleCost('cupping')">💴 原価計算</button>
-        <button class="toggle-btn" id="btn-rev-cupping"  onclick="toggleRev('cupping')">⚖️ 重量逆算</button>
-      </div>
-      <div class="beans-list" id="cupping-list"></div>
-      <button class="add-btn" id="cupping-add-btn" onclick="addBean('cupping')">＋ 豆を追加</button>
-      <div class="divider"></div>
-      <div id="cupping-pct-total-row" style="display:none"></div>
-      <div class="total-block">
-        <div class="total-row">
-          <div class="total-label" id="cupping-total-label">粉量合計</div>
-          <div><span class="total-value" id="cupping-total">0</span><span class="total-unit" id="cupping-total-unit"> g</span></div>
-        </div>
-        <div class="pct-bars" id="cupping-bars"></div>
-      </div>
-      <div class="cost-block" id="cupping-cost-block" style="display:none">
-        <div><div class="cost-stat-label">合計原価</div><div><span class="cost-stat-val" id="cupping-cost-total">—</span><span class="cost-stat-unit">円</span></div></div>
-        <div><div class="cost-stat-label">100g単価</div><div><span class="cost-stat-val" id="cupping-cost-100g">—</span><span class="cost-stat-unit">円</span></div></div>
-      </div>
-      <div class="rev-block" id="cupping-rev-block" style="display:none">
-        <div class="rev-header" onclick="toggleRevBody('cupping')">
-          <div class="rev-header-label">🎯 目標重量から各豆を逆算</div>
-          <div class="rev-arrow open" id="cupping-rev-arrow">▼</div>
-        </div>
-        <div class="rev-body open" id="cupping-rev-body">
-          <div class="rev-input-row">
-            <input type="number" id="cupping-rev-input" min="0" step="0.1" placeholder="2000" oninput="updateRev('cupping')">
-            <div class="rev-unit-btns">
-              <button class="rev-unit-btn active" id="cupping-rev-g"  onclick="setRevUnit('cupping','g')">g</button>
-              <button class="rev-unit-btn"        id="cupping-rev-kg" onclick="setRevUnit('cupping','kg')">kg</button>
-            </div>
-          </div>
-          <table class="rev-table" id="cupping-rev-table"><tr><td class="rev-empty">豆データを入力してください</td></tr></table>
-        </div>
-      </div>
-      <div class="ctrl-block">
-        <div class="ctrl-label">粉 : お湯 レシオ<br><span style="font-size:10px;color:var(--text3)">1 : X</span></div>
-        <div class="ctrl-disp" id="cup-ratio-disp">18</div>
-        <div class="ctrl-btns"><button class="ctrl-btn" onclick="changeRatio(-1)">−</button><button class="ctrl-btn" onclick="changeRatio(1)">＋</button></div>
-      </div>
-      <div class="ctrl-block">
-        <div class="ctrl-label">カップ数</div>
-        <div class="ctrl-disp" id="cup-count-disp">1</div>
-        <div class="ctrl-btns"><button class="ctrl-btn" onclick="changeCups(-1)">−</button><button class="ctrl-btn" onclick="changeCups(1)">＋</button></div>
-      </div>
-      <div class="water-block">
-        <div class="water-row"><div class="water-label">お湯量（1カップ）</div><div><span class="water-value" id="cup-water-1">—</span><span style="font-size:12px;color:#5a8a5a;margin-left:4px">ml</span></div></div>
-        <div class="water-row"><div class="water-label">合計お湯量</div><div><span class="water-value" id="cup-water-total">—</span><span style="font-size:12px;color:#5a8a5a;margin-left:4px">ml</span></div></div>
-      </div>
-      <div class="action-row">
-        <button class="act-btn" onclick="openSaveModal('cupping')"><span class="act-icon">💾</span>保存</button>
-        <button class="act-btn" onclick="exportPDF('cupping')"><span class="act-icon">🖨</span>PDF出力</button>
-        <button class="act-btn" onclick="shareData('cupping')"><span class="act-icon">📤</span>共有</button>
-      </div>
-      <button class="reset-btn" onclick="resetBeans('cupping')">リセット</button>
-    </div>
-
     <!-- RECIPE BOOK -->
     <div id="panel-recipes" class="panel">
       <div class="sec-title">レシピ帳</div>
       <div class="sec-hint">保存したブレンドを呼び出し・共有・削除できます</div>
+      <div class="action-row" style="margin-bottom:16px">
+        <button class="act-btn" onclick="exportRecipes()"><span class="act-icon">📤</span>バックアップ<span style="font-size:9px;display:block;color:var(--text3)">ファイルに書き出し</span></button>
+        <button class="act-btn" onclick="document.getElementById('import-input').click()"><span class="act-icon">📥</span>復元<span style="font-size:9px;display:block;color:var(--text3)">ファイルから読み込み</span></button>
+      </div>
+      <input type="file" id="import-input" accept=".json" style="display:none" onchange="importRecipes(event)">
       <div id="recipe-list"></div>
     </div>
 
@@ -462,8 +337,6 @@ const MAX=8;
 const TYPE_LABEL={blend:'ブレンド',espresso:'エスプレッソ',cupping:'カッピング'};
 const state={
   blend:   {beans:[nb()],inputMode:'g',costOn:false,revOn:false,revUnit:'g'},
-  espresso:{beans:[nb()],inputMode:'g',costOn:false,revOn:false,revUnit:'g'},
-  cupping: {beans:[nb()],inputMode:'g',costOn:false,revOn:false,revUnit:'g',ratio:18,cups:1},
 };
 function nb(){return{id:Date.now()+Math.random(),name:'',val:'',price:''};}
 
@@ -633,7 +506,7 @@ function buildText(mode,name){
     if(ok&&total>0&&!isPct){lines.push(`合計原価：¥${Math.round(ct).toLocaleString()}`);lines.push(`100g単価：¥${Math.round(ct/total*100).toLocaleString()}`);}
   }
   if(mode==='cupping'){const s2=state.cupping;if(!isPct&&total>0){lines.push(`お湯量（1杯）：${fmt(total*s2.ratio)}ml`);lines.push(`合計お湯量：${fmt(total*s2.ratio*s2.cups)}ml（${s2.cups}杯）`);}}
-  lines.push('');lines.push('Blend Calc · Kitasaya Roastery');
+  lines.push('');lines.push('Blend Coffee · Kitasaya Roastery');
   return lines.join('\n');
 }
 
@@ -735,12 +608,40 @@ function doShare(text){
   }
 }
 
+// ── EXPORT / IMPORT RECIPES ──────────────────────
+function exportRecipes(){
+  const saved=localStorage.getItem('bc_recipes')||'[]';
+  const blob=new Blob([saved],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const date=new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\//g,'-');
+  a.href=url; a.download='blend-recipes-'+date+'.json';
+  a.click(); URL.revokeObjectURL(url);
+}
+function importRecipes(e){
+  const file=e.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(!Array.isArray(data))throw new Error();
+      const existing=JSON.parse(localStorage.getItem('bc_recipes')||'[]');
+      const merged=[...data,...existing.filter(ex=>!data.find(d=>d.id===ex.id))];
+      localStorage.setItem('bc_recipes',JSON.stringify(merged));
+      renderRecipes();
+      alert(data.length+'件のレシピを復元しました ✓');
+    }catch{alert('ファイルが正しくありません');}
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+
 // ── UTILS ────────────────────────────────────────
 function fmt(n){return n%1===0?n:parseFloat(n.toFixed(1));}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 // ── INIT ─────────────────────────────────────────
-buildThemeGrid();loadColors();render('blend');render('espresso');render('cupping');
+buildThemeGrid();loadColors();render('blend');
 </script>
 </body>
 </html>
