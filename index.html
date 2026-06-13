@@ -324,12 +324,88 @@
       <button class="mode-btn"        id="mode-light" onclick="setMode('light')">☀️ ライト</button>
     </div>
   </div>
+  <div class="d-sec">
+    <div class="d-label">背景カラー</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px" id="bg-preset-grid"></div>
+    <div class="custom-row">
+      <div class="cswatch">
+        <div class="cswatch-prev" id="bg-swatch-prev" style="background:#0f0804"></div>
+        <input type="color" id="bg-color-input" value="#0f0804" oninput="applyCustomBg(this.value)">
+      </div>
+      <div style="font-size:12px;color:var(--text2)">カスタム背景色を<br>自由に選べます</div>
+    </div>
+  </div>
 </div>
 
 <script>
 // ── THEMES ──────────────────────────────────────
 const THEMES=[{name:'Espresso',a:'#c8873a',a2:'#e8a855'},{name:'Ocean',a:'#3a8ac8',a2:'#55b8e8'},{name:'Matcha',a:'#5a9a50',a2:'#7abf70'},{name:'Berry',a:'#9a50a0',a2:'#c078cc'},{name:'Rose',a:'#c85070',a2:'#e87090'},{name:'Slate',a:'#607090',a2:'#8090b8'},{name:'Amber',a:'#b8980a',a2:'#e0c030'},{name:'Coral',a:'#c86040',a2:'#e88060'}];
 const DARK={bg:'#0f0804',surface:'#1c1008',card:'#251508',border:'#3a2012',text:'#f0e6d8',text2:'#a07850',text3:'#705030'};
+
+// 背景カラープリセット
+const BG_PRESETS=[
+  {name:'エスプレッソ', bg:'#0f0804', s:'#1c1008', c:'#251508', b:'#3a2012'},
+  {name:'ミッドナイト', bg:'#080810', s:'#10101c', c:'#181825', b:'#2a2a3a'},
+  {name:'フォレスト',   bg:'#061008', s:'#0e1c10', c:'#162418', b:'#2a3a2c'},
+  {name:'チャコール',   bg:'#101010', s:'#1a1a1a', c:'#222222', b:'#333333'},
+  {name:'ネイビー',     bg:'#060c18', s:'#0e1628', c:'#162030', b:'#283848'},
+  {name:'バーガンディ', bg:'#180808', s:'#281010', c:'#301818', b:'#482828'},
+  {name:'砂漠',         bg:'#f5ede0', s:'#ede0cc', c:'#e5d4bc', b:'#c8a878'},
+  {name:'ホワイト',     bg:'#f8f8f6', s:'#f0f0ec', c:'#e8e8e2', b:'#c8c8c0'},
+];
+let cBgIdx = 0;
+
+function buildBgGrid(){
+  const g=document.getElementById('bg-preset-grid'); g.innerHTML='';
+  BG_PRESETS.forEach((p,i)=>{
+    const b=document.createElement('button');
+    b.className='theme-btn'+(i===cBgIdx?' active':'');
+    b.innerHTML=`<div class="theme-preview" style="background:${p.bg};border:2px solid ${p.b}"></div><span class="theme-name">${p.name}</span>`;
+    b.onclick=()=>applyBgPreset(i);
+    g.appendChild(b);
+  });
+}
+function applyBgPreset(i){
+  cBgIdx=i;
+  const p=BG_PRESETS[i];
+  document.getElementById('bg-color-input').value=p.bg;
+  document.getElementById('bg-swatch-prev').style.background=p.bg;
+  applyBgVars(p.bg,p.s,p.c,p.b);
+  // dark/lightモードボタンの状態更新
+  const isLight=i>=6;
+  document.getElementById('mode-dark').classList.toggle('active',!isLight);
+  document.getElementById('mode-light').classList.toggle('active',isLight);
+  buildBgGrid();
+}
+function applyCustomBg(hex){
+  cBgIdx=-1;
+  document.getElementById('bg-swatch-prev').style.background=hex;
+  // hexから明るさを計算してsurface/card/borderを自動生成
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  const bright=(r*299+g*587+b*114)/1000;
+  const isLight=bright>128;
+  if(isLight){
+    applyBgVars(hex,darken(hex,8),darken(hex,16),darken(hex,40));
+  } else {
+    applyBgVars(hex,lighten(hex,8),lighten(hex,14),lighten(hex,28));
+  }
+  document.getElementById('mode-dark').classList.toggle('active',!isLight);
+  document.getElementById('mode-light').classList.toggle('active',isLight);
+  buildBgGrid();
+}
+function applyBgVars(bg,surface,card,border){
+  const r=document.documentElement;
+  r.style.setProperty('--bg',bg);
+  r.style.setProperty('--surface',surface);
+  r.style.setProperty('--card',card);
+  r.style.setProperty('--border',border);
+  localStorage.setItem('bc_bg',bg);
+  localStorage.setItem('bc_surface',surface);
+  localStorage.setItem('bc_card',card);
+  localStorage.setItem('bc_border',border);
+  localStorage.setItem('bc_bg_idx',cBgIdx);
+}
+function darken(h,a){let r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return '#'+[Math.max(0,r-a),Math.max(0,g-a),Math.max(0,b-a)].map(v=>v.toString(16).padStart(2,'0')).join('');}
 const LIGHT={bg:'#f5ede0',surface:'#ede0cc',card:'#e5d4bc',border:'#c8a878',text:'#2a1808',text2:'#705030',text3:'#a07050'};
 let cMode='dark',cAccent='#c8873a',cAccent2='#e8a855',cTi=0;
 function buildThemeGrid(){const g=document.getElementById('theme-grid');g.innerHTML='';THEMES.forEach((t,i)=>{const b=document.createElement('button');b.className='theme-btn'+(i===cTi?' active':'');b.innerHTML=`<div class="theme-preview" style="background:${t.a}"></div><span class="theme-name">${t.name}</span>`;b.onclick=()=>applyTheme(i);g.appendChild(b);});}
@@ -338,7 +414,13 @@ function applyCustom(h){cAccent=h;cAccent2=lighten(h,30);cTi=-1;document.getElem
 function lighten(h,a){let r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return '#'+[Math.min(255,r+a),Math.min(255,g+a),Math.min(255,b+a)].map(v=>v.toString(16).padStart(2,'0')).join('');}
 function setMode(m){cMode=m;document.getElementById('mode-dark').classList.toggle('active',m==='dark');document.getElementById('mode-light').classList.toggle('active',m==='light');applyColors();}
 function applyColors(){const v=cMode==='dark'?DARK:LIGHT,r=document.documentElement;Object.entries(v).forEach(([k,val])=>r.style.setProperty('--'+k,val));r.style.setProperty('--accent',cAccent);r.style.setProperty('--accent2',cAccent2);localStorage.setItem('bc_mode',cMode);localStorage.setItem('bc_accent',cAccent);localStorage.setItem('bc_accent2',cAccent2);localStorage.setItem('bc_ti',cTi);}
-function loadColors(){const m=localStorage.getItem('bc_mode'),a=localStorage.getItem('bc_accent'),a2=localStorage.getItem('bc_accent2'),ti=localStorage.getItem('bc_ti');if(m)cMode=m;if(a){cAccent=a;cAccent2=a2||a;}if(ti!==null)cTi=parseInt(ti);document.getElementById('mode-dark').classList.toggle('active',cMode==='dark');document.getElementById('mode-light').classList.toggle('active',cMode==='light');document.getElementById('custom-color').value=cAccent;document.getElementById('cswatch-prev').style.background=cAccent;applyColors();}
+function loadColors(){const m=localStorage.getItem('bc_mode'),a=localStorage.getItem('bc_accent'),a2=localStorage.getItem('bc_accent2'),ti=localStorage.getItem('bc_ti');if(m)cMode=m;if(a){cAccent=a;cAccent2=a2||a;}if(ti!==null)cTi=parseInt(ti);document.getElementById('mode-dark').classList.toggle('active',cMode==='dark');document.getElementById('mode-light').classList.toggle('active',cMode==='light');document.getElementById('custom-color').value=cAccent;document.getElementById('cswatch-prev').style.background=cAccent;applyColors();
+  // 背景カラー復元
+  const bg=localStorage.getItem('bc_bg'),sv=localStorage.getItem('bc_surface'),cd=localStorage.getItem('bc_card'),bd=localStorage.getItem('bc_border'),bi=localStorage.getItem('bc_bg_idx');
+  if(bi!==null)cBgIdx=parseInt(bi);
+  if(bg){applyBgVars(bg,sv||'#1c1008',cd||'#251508',bd||'#3a2012');document.getElementById('bg-color-input').value=bg;document.getElementById('bg-swatch-prev').style.background=bg;}
+  buildBgGrid();
+}
 function openSettings(){document.getElementById('settings-drawer').classList.add('open');document.getElementById('ov').classList.add('open');}
 function closeSettings(){document.getElementById('settings-drawer').classList.remove('open');document.getElementById('ov').classList.remove('open');}
 
@@ -652,7 +734,7 @@ function fmt(n){return n%1===0?n:parseFloat(n.toFixed(1));}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 // ── INIT ─────────────────────────────────────────
-buildThemeGrid();loadColors();render('blend');
+buildThemeGrid();buildBgGrid();loadColors();render('blend');
 </script>
 </body>
 </html>
